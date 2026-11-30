@@ -1,5 +1,6 @@
 const ClaimEntry = require('../models/claimEntries');
 const User = require('../models/user');
+const Academic = require('../models/academic');
 
 // -----------------------------------------------------------------------------------------------------------------
 
@@ -8,10 +9,16 @@ const User = require('../models/user');
 const getBatches = async (req, res) => {
 
     try {
+        const activeAcademic = await Academic.findOne({ active_sem: true });
+        const matchQuery = activeAcademic
+            ? { academic_sem_label: activeAcademic.academic_sem_label }
+            : null;
+        if (!matchQuery) return res.json([]);
 
         const batches = await ClaimEntry.aggregate([
             {
                 $match: {
+                    ...matchQuery,
                     status: { $in: ["Processed", "Submitted", "Credited"] },
                     payment_report_id: { $ne: null }
                 }
@@ -79,8 +86,16 @@ const getBatches = async (req, res) => {
 
 const getClaimsByBatch = async (req, res) => {
     try {
+        const activeAcademic = await Academic.findOne({ active_sem: true });
+        if (!activeAcademic) return res.json({ processedCount: 0, claims: [] });
+
         const allClaims = await ClaimEntry.aggregate([
-            { $match: { payment_report_id: req.params.prId } },
+            {
+                $match: {
+                    payment_report_id: req.params.prId,
+                    academic_sem_label: activeAcademic.academic_sem_label
+                }
+            },
             { $sort: { staff_name: 1 } }
         ]);
         const processedCount = allClaims.filter(c => c.status === "Processed").length;
@@ -97,8 +112,17 @@ const getClaimsByBatch = async (req, res) => {
 
 const updateClaimsByBatch = async (req, res) => {
     try {
+        const activeAcademic = await Academic.findOne({ active_sem: true });
+        if (!activeAcademic) {
+            return res.status(404).json({ message: "No active academic semester found." });
+        }
+
         const result = await ClaimEntry.updateMany(
-            { payment_report_id: req.params.prId, status: "Processed" },
+            {
+                payment_report_id: req.params.prId,
+                status: "Processed",
+                academic_sem_label: activeAcademic.academic_sem_label
+            },
             { $set: { status: "Submitted", submitted_date: new Date() } }
         );
         if (result.modifiedCount === 0)

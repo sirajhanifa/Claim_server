@@ -68,6 +68,7 @@ app.use('/api', claimStatus);
 app.get('/claimDatas', async (req, res) => {
     try {
         const currAcademic = await Academic.findOne({ active_sem: true });
+        if (!currAcademic) return res.json([]);
         const entries = await ClaimEntry.find({ academic_sem_label: currAcademic.academic_sem_label }).sort({ createdAt: -1 });
         res.json(entries);
     } catch (error) {
