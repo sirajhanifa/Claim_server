@@ -248,12 +248,7 @@ const submitClaims = async (req, res) => {
             {
                 $inc: {
                     [`claim_counters.${claimPrefix}`]: 1,
-                    'claim_counters.TOTAL': 1,
-                    total_claim_count: unsubmittedClaims.length,
-                    total_claim_amount: unsubmittedClaims.reduce(
-                        (sum, c) => sum + (Number(c.amount) || 0),
-                        0
-                    )
+                    'claim_counters.TOTAL': 1
                 }
             }
         );
