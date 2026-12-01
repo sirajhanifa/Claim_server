@@ -115,7 +115,13 @@ const submitClaims = async (req, res) => {
         }
 
         // Category Filter
-        if (category && category !== 'all') {
+        if (category === 'TDS') {
+            baseFilter.internal_external = 'Internal';
+            baseFilter.tds_amount = { $gte: 0 };
+        } else if (category === 'Internal') {
+            baseFilter.internal_external = 'Internal';
+            baseFilter.tds_amount = { $lt: 0 };
+        } else if (category && category !== 'all') {
             baseFilter.internal_external = category;
         }
 
@@ -207,6 +213,7 @@ const submitClaims = async (req, res) => {
         // CATEGORY SHORT CODE
         const categoryMap = {
             "Internal": "Int",
+            "TDS": "Tds",
             "External": "Ext",
             "all": "All"
         };
