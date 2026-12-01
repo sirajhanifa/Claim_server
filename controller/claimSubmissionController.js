@@ -59,10 +59,19 @@ const updateClaimAmount = async (req, res) => {
     try {
 
         const { id } = req.params;
-        const { amount } = req.body;
+        const { amount, tax_type, tds_amount } = req.body;
 
         if (amount === undefined || isNaN(Number(amount))) {
             return res.status(400).json({ message: 'Valid amount is required' });
+        }
+        if (tax_type !== undefined && !['TDS', 'No TDS'].includes(tax_type)) {
+            return res.status(400).json({ message: "Tax type must be 'TDS' or 'No TDS'." });
+        }
+        const normalizedTdsAmount = tds_amount === undefined || tds_amount === null || tds_amount === ''
+            ? null
+            : Number(tds_amount);
+        if (tds_amount !== undefined && normalizedTdsAmount !== null && !Number.isFinite(normalizedTdsAmount)) {
+            return res.status(400).json({ message: 'TDS amount must be a valid number or null.' });
         }
 
         const claim = await ClaimEntry.findById(id);
@@ -75,6 +84,16 @@ const updateClaimAmount = async (req, res) => {
         const diff = newAmount - oldAmount;
 
         claim.amount = newAmount;
+        if (tax_type !== undefined) claim.tax_type = tax_type;
+        if (tds_amount !== undefined) claim.tds_amount = normalizedTdsAmount;
+        if (claim.tds_amount === -1) claim.tds_amount = null;
+        if (tax_type === undefined && claim.tds_amount !== null && claim.tds_amount !== undefined && claim.tds_amount >= 0) {
+            claim.tax_type = 'TDS';
+        }
+        if (!claim.tax_type) {
+            claim.tax_type = claim.tds_amount !== null && claim.tds_amount >= 0 ? 'TDS' : 'No TDS';
+        }
+        if (claim.tax_type === 'No TDS') claim.tds_amount = null;
         await claim.save();
 
         if (claim.academic_sem_label) {
@@ -117,10 +136,16 @@ const submitClaims = async (req, res) => {
         // Category Filter
         if (category === 'TDS') {
             baseFilter.internal_external = 'Internal';
-            baseFilter.tds_amount = { $gte: 0 };
+            baseFilter.$or = [
+                { tax_type: 'TDS' },
+                { tax_type: { $in: [null, ''] }, tds_amount: { $gte: 0 } }
+            ];
         } else if (category === 'Internal') {
             baseFilter.internal_external = 'Internal';
-            baseFilter.tds_amount = { $lt: 0 };
+            baseFilter.$or = [
+                { tax_type: 'No TDS' },
+                { tax_type: { $in: [null, ''] }, tds_amount: { $lt: 0 } }
+            ];
         } else if (category && category !== 'all') {
             baseFilter.internal_external = category;
         }

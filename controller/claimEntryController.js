@@ -81,8 +81,23 @@ const postClaim = async (req, res) => {
 		if (!active_academic) {
 			return res.status(404).json({ error: "Active academic semester not found" });
 		}
+		const taxType = req.body.tax_type || 'No TDS';
+		if (!['TDS', 'No TDS'].includes(taxType)) {
+			return res.status(400).json({ error: "Tax type must be 'TDS' or 'No TDS'." });
+		}
+		const tdsAmount = req.body.tds_amount === undefined || req.body.tds_amount === null || req.body.tds_amount === ''
+			? null
+			: Number(req.body.tds_amount);
+		if (tdsAmount !== null && !Number.isFinite(tdsAmount)) {
+			return res.status(400).json({ error: 'TDS amount must be a valid number or null.' });
+		}
 		const { academic_sem_label } = active_academic;
-		const claim = new ClaimEntry({ ...req.body, academic_sem_label });
+		const claim = new ClaimEntry({
+			...req.body,
+			tax_type: taxType,
+			tds_amount: taxType === 'TDS' ? tdsAmount : null,
+			academic_sem_label
+		});
 		active_academic.total_claim_amount += Number(claim.amount);
 		active_academic.total_claim_count += 1;
 		await active_academic.save();
