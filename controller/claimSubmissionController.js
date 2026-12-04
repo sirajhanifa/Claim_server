@@ -142,16 +142,8 @@ const submitClaims = async (req, res) => {
             ];
         } else if (category === 'Internal') {
             baseFilter.internal_external = 'Internal';
-            baseFilter.$or = [
-                { tax_type: 'No TDS' },
-                { tax_type: { $in: [null, ''] }, tds_amount: { $lt: 0 } }
-            ];
         } else if (category === 'External') {
             baseFilter.internal_external = 'External';
-            baseFilter.$or = [
-                { tax_type: 'No TDS' },
-                { tax_type: { $in: [null, ''] }, tds_amount: { $lt: 0 } }
-            ];
         } else if (category && category !== 'all') {
             baseFilter.internal_external = category;
         }
