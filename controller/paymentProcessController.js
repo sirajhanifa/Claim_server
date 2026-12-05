@@ -78,7 +78,8 @@ const updateClaim = async (req, res) => {
                 credited_date,
                 remarks,
                 status: credited_date ? "Credited" : "Submitted",
-                email_status: credited_date ? 'pending' : 'pending' 
+                email_status: credited_date ? 'pending' : 'pending',
+                editedBy: req.user._id
             },
             { new: true }
         );
@@ -129,7 +130,8 @@ const updateMultipleClaims = async (req, res) => {
                     credited_date: credited_date || new Date(),
                     remarks: remarks || (doc.remarks || "") + " (Bulk credited)",
                     status: "Credited",
-                    email_status: 'pending'
+                    email_status: 'pending',
+                    editedBy: req.user._id
                 },
                 { new: true }
             );

@@ -84,6 +84,7 @@ const updateClaimAmount = async (req, res) => {
         const diff = newAmount - oldAmount;
 
         claim.amount = newAmount;
+        claim.editedBy = req.user._id;
         if (tax_type !== undefined) claim.tax_type = tax_type;
         if (tds_amount !== undefined) claim.tds_amount = normalizedTdsAmount;
         if (claim.tds_amount === -1) claim.tds_amount = null;
@@ -266,7 +267,8 @@ const submitClaims = async (req, res) => {
                 $set: {
                     processed_date: today,
                     status: 'Processed',
-                    payment_report_id: prId
+                    payment_report_id: prId,
+                    editedBy: req.user._id
                 }
             }
         );

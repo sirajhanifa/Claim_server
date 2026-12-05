@@ -79,6 +79,18 @@ const claimEntrySchema = new mongoose.Schema({
         trim: true
     },
 
+    createdBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'user',
+        default: null
+    },
+
+    editedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'user',
+        default: null
+    },
+
     // Contact Information
     phone_number: {
         type: String,

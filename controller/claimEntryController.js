@@ -94,6 +94,8 @@ const postClaim = async (req, res) => {
 		const { academic_sem_label } = active_academic;
 		const claim = new ClaimEntry({
 			...req.body,
+			createdBy: req.user._id,
+			editedBy: req.user._id,
 			tax_type: taxType,
 			tds_amount: taxType === 'TDS' ? tdsAmount : null,
 			academic_sem_label

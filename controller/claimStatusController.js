@@ -123,7 +123,13 @@ const updateClaimsByBatch = async (req, res) => {
                 status: "Processed",
                 academic_sem_label: activeAcademic.academic_sem_label
             },
-            { $set: { status: "Submitted", submitted_date: new Date() } }
+            {
+                $set: {
+                    status: "Submitted",
+                    submitted_date: new Date(),
+                    editedBy: req.user._id
+                }
+            }
         );
         if (result.modifiedCount === 0)
             return res.status(404).json({ message: "No 'Processed' claims found" });
